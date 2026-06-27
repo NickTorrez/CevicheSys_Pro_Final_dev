@@ -129,6 +129,7 @@
             // 
             // lblTotalIngresos
             // 
+            lblTotalIngresos.Anchor = AnchorStyles.None;
             lblTotalIngresos.AutoSize = true;
             lblTotalIngresos.Font = new Font("Century Gothic", 13.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblTotalIngresos.ForeColor = Color.FromArgb(40, 167, 69);
@@ -140,6 +141,7 @@
             // 
             // label3
             // 
+            label3.Anchor = AnchorStyles.None;
             label3.AutoSize = true;
             label3.Font = new Font("Century Gothic", 16.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             label3.Location = new Point(47, 11);
@@ -161,6 +163,7 @@
             // 
             // lblTotalGastos
             // 
+            lblTotalGastos.Anchor = AnchorStyles.None;
             lblTotalGastos.AutoSize = true;
             lblTotalGastos.Font = new Font("Century Gothic", 13.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblTotalGastos.ForeColor = Color.FromArgb(220, 53, 69);
@@ -172,6 +175,7 @@
             // 
             // label4
             // 
+            label4.Anchor = AnchorStyles.None;
             label4.AutoSize = true;
             label4.Font = new Font("Century Gothic", 16.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             label4.Location = new Point(50, 11);
@@ -193,6 +197,7 @@
             // 
             // lblUtilidadNeta
             // 
+            lblUtilidadNeta.Anchor = AnchorStyles.None;
             lblUtilidadNeta.AutoSize = true;
             lblUtilidadNeta.Font = new Font("Century Gothic", 13.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblUtilidadNeta.ForeColor = Color.FromArgb(0, 91, 150);
@@ -204,6 +209,7 @@
             // 
             // label5
             // 
+            label5.Anchor = AnchorStyles.None;
             label5.AutoSize = true;
             label5.Font = new Font("Century Gothic", 16.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             label5.Location = new Point(62, 11);
@@ -227,6 +233,7 @@
             // 
             // btnGenerarReporte
             // 
+            btnGenerarReporte.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnGenerarReporte.BackColor = Color.FromArgb(0, 123, 255);
             btnGenerarReporte.Cursor = Cursors.Hand;
             btnGenerarReporte.FlatStyle = FlatStyle.Flat;
@@ -314,6 +321,7 @@
             // 
             // btnAnularVenta
             // 
+            btnAnularVenta.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnAnularVenta.BackColor = Color.FromArgb(220, 53, 69);
             btnAnularVenta.Cursor = Cursors.Hand;
             btnAnularVenta.FlatStyle = FlatStyle.Flat;
@@ -328,6 +336,7 @@
             // 
             // btnExportarExcel
             // 
+            btnExportarExcel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnExportarExcel.BackColor = Color.FromArgb(40, 167, 69);
             btnExportarExcel.Cursor = Cursors.Hand;
             btnExportarExcel.FlatStyle = FlatStyle.Flat;
@@ -342,6 +351,7 @@
             // 
             // cmbTipoReporte
             // 
+            cmbTipoReporte.Anchor = AnchorStyles.None;
             cmbTipoReporte.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbTipoReporte.FormattingEnabled = true;
             cmbTipoReporte.Location = new Point(234, 18);

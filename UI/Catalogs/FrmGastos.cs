@@ -29,11 +29,15 @@ namespace CevicheSys_Pro_2.UI.Catalogs
             _expenseBusiness = new ExpenseBusiness();
             _categoryBusiness = new CategoryBusiness();
             _supplierBusiness = new SupplierBusiness();
+            ResponsiveUi.Apply(this);
+            ConfigurarLayoutFiltro();
+            pnlFiltrar.Resize += (_, _) => AlinearFechaFin();
         }
 
         private void FrmGastos_Load(object sender, EventArgs e)
         {
             ConfigurarGrid();
+            ConfigurarLayoutFiltro();
             CargarCombos();
             CargarGastos();
             LimpiarFormulario();
@@ -50,9 +54,38 @@ namespace CevicheSys_Pro_2.UI.Catalogs
             dgvGastos.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvGastos.BackgroundColor = Color.White;
             dgvGastos.RowHeadersVisible = false;
+            ResponsiveUi.ConfigureGrid(dgvGastos);
 
             // Si el grid ya tiene las columnas autogeneradas no hay problema.
             // Opcional: dgvGastos.Columns["Expense_Id"].Visible = false;
+        }
+
+        private void ConfigurarLayoutFiltro()
+        {
+            dtpInicio.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            dtpFin.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+
+            if (dtpInicio.MaximumSize.Width > 0)
+                dtpInicio.MaximumSize = Size.Empty;
+
+            if (dtpFin.MaximumSize.Width > 0)
+                dtpFin.MaximumSize = Size.Empty;
+
+            dtpInicio.Width = 250;
+            dtpFin.Width = 250;
+
+            dtpInicio.MinimumSize = new Size(dtpInicio.Width, 0);
+            dtpInicio.MaximumSize = new Size(dtpInicio.Width, 0);
+            dtpFin.MinimumSize = new Size(dtpFin.Width, 0);
+            dtpFin.MaximumSize = new Size(dtpFin.Width, 0);
+
+            AlinearFechaFin();
+        }
+
+        private void AlinearFechaFin()
+        {
+            const int margenDerecho = 24;
+            dtpFin.Left = Math.Max(dtpInicio.Right + 24, pnlFiltrar.ClientSize.Width - dtpFin.Width - margenDerecho);
         }
 
         private void CargarCombos()
@@ -63,9 +96,12 @@ namespace CevicheSys_Pro_2.UI.Catalogs
                 cmbTipoGasto.DataSource = _categoryBusiness.ListCategories();
                 cmbTipoGasto.DisplayMember = "Category_Name";
                 cmbTipoGasto.ValueMember = "Category_Id";
-                
+
             }
-            catch { /* Manejo silencioso o log si no hay combos conectados aún */ }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error al cargar tipos de gasto:\n{ex.Message}", "Catálogos", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private void TextBox_Enter(object sender, EventArgs e)
@@ -107,8 +143,8 @@ namespace CevicheSys_Pro_2.UI.Catalogs
         {
             if (dgvGastos.DataSource is DataTable dt)
             {
-                string inicio = dtpInicio.Value.Date.ToString("MM/dd/yyyy");
-                string fin = dtpFin.Value.Date.ToString("MM/dd/yyyy");
+                string inicio = dtpInicio.Value.Date.ToString("MM/dd/yyyy", CultureInfo.InvariantCulture);
+                string fin = dtpFin.Value.Date.ToString("MM/dd/yyyy", CultureInfo.InvariantCulture);
 
                 dt.DefaultView.RowFilter = $"Date >= #{inicio}# AND Date <= #{fin}#";
             }
@@ -141,6 +177,8 @@ namespace CevicheSys_Pro_2.UI.Catalogs
             {
                 if (!decimal.TryParse(txtMonto.Text, out decimal monto))
                     throw new ArgumentException("El monto ingresado no es válido.");
+                if (cmbTipoGasto.SelectedValue == null || cmbTipoGasto.SelectedIndex < 0)
+                    throw new ArgumentException("Debe seleccionar un tipo de gasto válido.");
 
                 Expense newExpense = new Expense
                 {
@@ -163,10 +201,48 @@ namespace CevicheSys_Pro_2.UI.Catalogs
             }
         }
 
+        private void btnEditarEgreso_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (_gastoSeleccionadoId <= 0)
+                    throw new ArgumentException("Seleccione un gasto del listado antes de editar.");
+
+                if (!decimal.TryParse(txtMonto.Text, out decimal monto))
+                    throw new ArgumentException("El monto ingresado no es válido.");
+
+                if (cmbTipoGasto.SelectedValue == null || cmbTipoGasto.SelectedIndex < 0)
+                    throw new ArgumentException("Debe seleccionar un tipo de gasto válido.");
+
+                Expense editExpense = new Expense
+                {
+                    Expense_Id = _gastoSeleccionadoId,
+                    Category_Id = Convert.ToInt32(cmbTipoGasto.SelectedValue),
+                    Concept = txtConcepto.Text.Trim(),
+                    Amount = monto,
+                    Date = dtpFechaGasto.Value.Date,
+                    User_Id = Session.ActiveUser?.User_Id ?? 1
+                };
+
+                _expenseBusiness.UpdateExpense(editExpense);
+
+                MessageBox.Show("Egreso actualizado exitosamente.", "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                CargarGastos();
+                LimpiarFormulario();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Validación de Gasto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
         private void btnEliminarEgreso_Click(object sender, EventArgs e)
         {
             try
             {
+                if (_gastoSeleccionadoId <= 0)
+                    throw new ArgumentException("Seleccione un gasto del listado antes de anularlo.");
+
                 if (MessageBox.Show($"¿Desea anular permanentemente este gasto?", "Confirmar", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
                 {
                     _expenseBusiness.DeleteExpense(_gastoSeleccionadoId);
@@ -183,7 +259,7 @@ namespace CevicheSys_Pro_2.UI.Catalogs
 
         private void dgvGastos_CellClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex >= 0)
+            if (e.RowIndex >= 0 && dgvGastos.CurrentRow != null)
             {
                 DataGridViewRow row = dgvGastos.Rows[e.RowIndex];
                 _gastoSeleccionadoId = Convert.ToInt32(row.Cells["Expense_Id"]?.Value ?? 0);
@@ -197,12 +273,17 @@ namespace CevicheSys_Pro_2.UI.Catalogs
         {
             AplicarFiltro();
         }
-      
+
         private void btnLimpiarEgreso_Click(object sender, EventArgs e)
         {
             LimpiarFormulario();
         }
+
         #endregion
 
+        private void dtpFin_ValueChanged(object sender, EventArgs e)
+        {
+
+        }
     }
 }

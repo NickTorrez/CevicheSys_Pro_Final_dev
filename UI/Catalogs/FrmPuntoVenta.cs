@@ -21,26 +21,37 @@ namespace CevicheSys_Pro_2.UI.Catalogs
         private readonly DishBusiness _dishBusiness;
 
         // Tabla en memoria que maneja los artículos agregados al carrito de compras
-        private DataTable _dtCarrito;
+        private DataTable _dtCarrito = new DataTable();
 
         // Variable global para acumular el costo total del pedido
         private decimal _totalVenta = 0m;
+        private bool _menuLoaded;
 
         public FrmPuntoVenta()
         {
             InitializeComponent();
             _dishBusiness = new DishBusiness();
 
-            // Comportamiento del formulario transaccional
-            this.FormBorderStyle = FormBorderStyle.None;
+            ResponsiveUi.Apply(this);
+            Load -= FrmPuntoVenta_Load;
+            Load += FrmPuntoVenta_Load;
 
             InicializarCarrito();
         }
 
-        private void FrmPuntoVenta_Load(object sender, EventArgs e)
+        private async void FrmPuntoVenta_Load(object? sender, EventArgs e)
         {
             AsignarEventosEstilo();
-            GenerarBotonesPlatillos();
+            ConfigurarInterfazMaximizada();
+            await RefrescarMenuPlatillosAsync();
+        }
+
+        protected override async void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+
+            if (Visible && IsHandleCreated && _menuLoaded)
+                await RefrescarMenuPlatillosAsync();
         }
 
         #region Regla de Estilos y Eventos de Interfaz
@@ -51,11 +62,7 @@ namespace CevicheSys_Pro_2.UI.Catalogs
 
             foreach (var ctrl in controlesConFoco)
             {
-                if (ctrl != null)
-                {
-                    ctrl.Enter += InputControl_Enter;
-                    ctrl.Leave += InputControl_Leave;
-                }
+                ResponsiveUi.AddFocusStyle(ctrl);
             }
         }
 
@@ -81,20 +88,45 @@ namespace CevicheSys_Pro_2.UI.Catalogs
         {
             // Creamos la estructura exacta solicitada para mostrar en el dgvCarrito
             _dtCarrito = new DataTable();
+            _dtCarrito.Columns.Add("Dish_Id", typeof(int));
             _dtCarrito.Columns.Add("Platillo", typeof(string));
             _dtCarrito.Columns.Add("Tamaño", typeof(string));
             _dtCarrito.Columns.Add("Cantidad", typeof(int));
             _dtCarrito.Columns.Add("Precio", typeof(decimal));
             _dtCarrito.Columns.Add("Subtotal", typeof(decimal)); // Columna auxiliar para el cálculo analítico
 
+            dgvCarrito.DataSource = null;
+            dgvCarrito.Columns.Clear();
             dgvCarrito.DataSource = _dtCarrito;
 
             // Ajustes visuales nativos según el estándar de interfaz de usuario
+            dgvCarrito.ReadOnly = true;
+            dgvCarrito.MultiSelect = false;
+            dgvCarrito.AllowUserToResizeRows = false;
+            dgvCarrito.RowHeadersVisible = false;
             dgvCarrito.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvCarrito.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+
+            if (dgvCarrito.Columns.Contains("Dish_Id"))
+                dgvCarrito.Columns["Dish_Id"].Visible = false;
 
             // Ocultar columna subtotal si se desea mantener estrictamente limpio el dgv
             if (dgvCarrito.Columns.Contains("Subtotal"))
                 dgvCarrito.Columns["Subtotal"].Visible = false;
+
+            if (dgvCarrito.Columns.Contains("Precio"))
+                dgvCarrito.Columns["Precio"].DefaultCellStyle.Format = "C2";
+
+            DataGridViewButtonColumn eliminarColumn = new DataGridViewButtonColumn
+            {
+                Name = "btnEliminarCol",
+                HeaderText = "",
+                Text = "Quitar",
+                UseColumnTextForButtonValue = true,
+                AutoSizeMode = DataGridViewAutoSizeColumnMode.None,
+                Width = 78
+            };
+            dgvCarrito.Columns.Add(eliminarColumn);
 
             ActualizarTotalUI();
         }
@@ -108,55 +140,63 @@ namespace CevicheSys_Pro_2.UI.Catalogs
             }
 
             // Muestra el total formateado de todos los platillos seleccionados
-            lblTotal.Text = $"C$ {_totalVenta:N2}";
+            lblTotal.Text = $"Total: C$ {_totalVenta:N2}";
         }
         #endregion
 
         #region Generador Dinámico de Menú (FlowLayoutPanel)
-        private void GenerarBotonesPlatillos()
+        public async Task RefrescarMenuPlatillosAsync()
+        {
+            await GenerarBotonesPlatillosAsync();
+            _menuLoaded = true;
+        }
+
+        private async Task GenerarBotonesPlatillosAsync()
         {
             try
             {
                 // Limpiar cualquier residuo de diseño previo
                 flpPlatillos.Controls.Clear();
+                flpPlatillos.Enabled = false;
+                flpPlatillos.Controls.Add(CrearMensajeMenu("Cargando menú disponible...", Color.FromArgb(90, 98, 104)));
 
                 // Consumimos el método real de tu arquitectura que conecta a la base de datos SQL Server
-                DataTable dtPlatillosDisponibles = _dishBusiness.ListDishes();
+                DataTable dtPlatillosDisponibles = await Task.Run(() => _dishBusiness.ListDishesForPointOfSale());
+
+                flpPlatillos.Controls.Clear();
+                flpPlatillos.Enabled = true;
 
                 if (dtPlatillosDisponibles == null || dtPlatillosDisponibles.Rows.Count == 0)
                 {
-                    Label lblMensaje = new Label
-                    {
-                        Text = "No hay platillos disponibles registrados en el inventario.",
-                        AutoSize = true,
-                        ForeColor = Color.Red,
-                        Font = new Font("Segoe UI", 11, FontStyle.Italic)
-                    };
-                    flpPlatillos.Controls.Add(lblMensaje);
+                    flpPlatillos.Controls.Add(CrearMensajeMenu("No hay platillos disponibles registrados en el inventario.", Color.FromArgb(180, 35, 24)));
                     return;
                 }
 
+                flpPlatillos.SuspendLayout();
                 foreach (DataRow fila in dtPlatillosDisponibles.Rows)
                 {
-                    // Solo mapear platillos marcados como activos (Enable = true)
-                    if (Convert.ToBoolean(fila["Enable"]))
+                    try
                     {
-                        string tipoPlatillo = fila["Dish_Type"].ToString();
-                        string tamano = fila["Size"].ToString();
+                        string tipoPlatillo = fila["Dish_Type"].ToString() ?? string.Empty;
+                        string tamano = fila["Size"].ToString() ?? string.Empty;
                         decimal precio = Convert.ToDecimal(fila["Price"]);
 
                         // Creación y estilización del botón dinámico que representará al platillo
                         Button btnPlatillo = new Button
                         {
                             Text = $"{tipoPlatillo}\n({tamano})\n{precio:C2}",
-                            Width = 145,
-                            Height = 110,
-                            BackColor = Color.White,
+                            Width = 168,
+                            Height = 118,
+                            BackColor = Color.FromArgb(255, 255, 255),
                             FlatStyle = FlatStyle.Flat,
                             Font = new Font("Segoe UI", 10, FontStyle.Bold),
+                            ForeColor = Color.FromArgb(31, 41, 55),
                             Cursor = Cursors.Hand,
-                            Margin = new Padding(6)
+                            Margin = new Padding(8),
+                            TextAlign = ContentAlignment.MiddleCenter
                         };
+                        btnPlatillo.FlatAppearance.BorderColor = Color.FromArgb(214, 221, 230);
+                        btnPlatillo.FlatAppearance.MouseDownBackColor = Color.FromArgb(209, 250, 229);
 
                         // Almacenamos la fila completa en la propiedad Tag para extraerla velozmente en el clic
                         btnPlatillo.Tag = fila;
@@ -170,27 +210,52 @@ namespace CevicheSys_Pro_2.UI.Catalogs
 
                         flpPlatillos.Controls.Add(btnPlatillo);
                     }
+                    catch
+                    {
+                        // Si una fila trae datos incompletos, se omite y se continúa con el resto del menú.
+                    }
                 }
+                flpPlatillos.ResumeLayout();
+
+                if (flpPlatillos.Controls.Count == 0)
+                    flpPlatillos.Controls.Add(CrearMensajeMenu("No se pudieron construir botones con los platillos recibidos desde inventario.", Color.FromArgb(180, 35, 24)));
             }
             catch (Exception ex)
             {
+                flpPlatillos.Enabled = true;
                 MessageBox.Show($"Error crítico al renderizar el menú interactivo: {ex.Message}", "Error de Sistema", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        private static Label CrearMensajeMenu(string texto, Color color)
+        {
+            return new Label
+            {
+                Text = texto,
+                AutoSize = false,
+                Width = 520,
+                Height = 48,
+                ForeColor = color,
+                Font = new Font("Segoe UI", 11, FontStyle.Italic),
+                TextAlign = ContentAlignment.MiddleLeft,
+                Padding = new Padding(12, 0, 0, 0)
+            };
         }
         /// <summary>
         /// Evento que se dispara cada vez que el usuario hace clic en el botón de un platillo
         /// </summary>
         /// 
-        private void BtnPlatillo_Click(object sender, EventArgs e)
+        private void BtnPlatillo_Click(object? sender, EventArgs e)
         {
             if (sender is Button btn && btn.Tag is DataRow datosPlatillo)
             {
                 string platilloStr = datosPlatillo["Dish_Type"].ToString()!;
                 string tamanoStr = datosPlatillo["Size"].ToString()!;
+                int dishId = Convert.ToInt32(datosPlatillo["Dish_Id"]);
                 decimal precioNum = Convert.ToDecimal(datosPlatillo["Price"]);
 
                 // Buscamos si el platillo con ese tamaño exacto ya fue seleccionado previamente
-                DataRow[] filasExistentes = _dtCarrito.Select($"Platillo = '{platilloStr.Replace("'", "''")}' AND Tamaño = '{tamanoStr.Replace("'", "''")}'");
+                DataRow[] filasExistentes = _dtCarrito.Select($"Dish_Id = {dishId}");
 
                 if (filasExistentes.Length > 0)
                 {
@@ -203,6 +268,7 @@ namespace CevicheSys_Pro_2.UI.Catalogs
                 {
                     // Si es nuevo, añadimos la nueva tupla al dgvCarrito
                     DataRow nuevaFila = _dtCarrito.NewRow();
+                    nuevaFila["Dish_Id"] = dishId;
                     nuevaFila["Platillo"] = platilloStr;
                     nuevaFila["Tamaño"] = tamanoStr;
                     nuevaFila["Cantidad"] = 1;
@@ -237,8 +303,8 @@ namespace CevicheSys_Pro_2.UI.Catalogs
                     {
                         // Mapea las propiedades nativas según tu clase DetailedSaleDTO
                         Dish_Id = Convert.ToInt32(fila["Dish_Id"]),
-                        Dish_Type = fila["Platillo"].ToString(),
-                        Size = fila["Tamaño"].ToString(),
+                        Dish_Type = fila["Platillo"].ToString() ?? string.Empty,
+                        Size = fila["Tamaño"].ToString() ?? string.Empty,
                         Quantity = Convert.ToInt32(fila["Cantidad"]),
                         Price = Convert.ToDecimal(fila["Precio"])
 
@@ -329,6 +395,27 @@ namespace CevicheSys_Pro_2.UI.Catalogs
                 // Captura cualquier anomalía de conversión de tipos sin congelar la pantalla del cajero
                 MessageBox.Show($"Aviso de interfaz: {ex.Message}", "Punto de Venta", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
+        }
+
+        private void ConfigurarInterfazMaximizada()
+        {
+            BackColor = Color.FromArgb(244, 246, 249);
+            tlpPuntoVenta.Padding = new Padding(12);
+            tlpPuntoVenta.ColumnStyles[0].Width = 64F;
+            tlpPuntoVenta.ColumnStyles[1].Width = 36F;
+            tlpPuntoVenta.MinimumSize = new Size(900, 520);
+
+            pnlPlatillo.BorderStyle = BorderStyle.None;
+            pnlCompra.BorderStyle = BorderStyle.None;
+            pnlCobro.BorderStyle = BorderStyle.None;
+            pnlCobro.Height = Math.Max(170, Height / 4);
+
+            flpPlatillos.Padding = new Padding(12);
+            flpPlatillos.WrapContents = true;
+            flpPlatillos.AutoScroll = true;
+
+            btnFinalizarVenta.FlatAppearance.BorderSize = 0;
+            btnCierreCaja.FlatAppearance.BorderSize = 0;
         }
     }
 }

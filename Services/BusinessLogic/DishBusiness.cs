@@ -17,6 +17,8 @@ namespace CevicheSys_Pro_2.Services.BusinessLogic
 
         public DataTable ListDishes() => new Dish().ListAllDishes();
 
+        public DataTable ListDishesForPointOfSale() => new Dish().ListDishesForPointOfSale();
+
         public int InsertDish(Dish newDish)
         {
             if (newDish == null)

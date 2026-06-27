@@ -16,11 +16,13 @@ namespace CevicheSys_Pro_2.UI.Catalogs
     public partial class FrmMainMenu : Form
     {
         // Variable para mantener el rastro del formulario abierto actualmente
-        private Form formularioActivo = null;
+        private Form? formularioActivo;
 
         public FrmMainMenu()
         {
             InitializeComponent();
+            ResponsiveUi.Apply(this, childModule: false);
+            WindowState = FormWindowState.Maximized;
         }
 
         private void FrmMainMenu_Load(object sender, EventArgs e)
@@ -62,7 +64,7 @@ namespace CevicheSys_Pro_2.UI.Catalogs
             }
 
             // PASO 3: Distribución de módulos por Flujo Normal de Roles
-            string rol = Session.ActiveUser.Role;
+            string rol = Session.ActiveUser!.Role;
 
             if (rol == "Admin")
             {
@@ -92,15 +94,8 @@ namespace CevicheSys_Pro_2.UI.Catalogs
             Session.IsMasterKeyLogin = false;
             tmrReloj.Stop();
 
-            // Buscamos el formulario de Login abierto y lo volvemos a mostrar
-            var loginForm = Application.OpenForms["FrmLogin"] as FrmLogin;
-            if (loginForm != null)
-            {
-                loginForm.LimpiarCampos(); // <--- Llamamos al método que borra todo
-                loginForm.Show();
-            }
-
-            this.Close(); // Cerramos el menú
+            DialogResult = DialogResult.OK;
+            Close(); // Cerramos el menú y FrmLogin se vuelve a mostrar.
         }
 
         private void tmrReloj_Tick(object sender, EventArgs e)
@@ -118,7 +113,7 @@ namespace CevicheSys_Pro_2.UI.Catalogs
             // Cerrar el formulario anterior si existe
             if (formularioActivo != null)
             {
-                formularioActivo.Close();
+                formularioActivo.Dispose();
             }
 
             formularioActivo = moduloHijo;
@@ -157,6 +152,8 @@ namespace CevicheSys_Pro_2.UI.Catalogs
                 if (respuesta == DialogResult.Yes)
                 {
                     // 1. Vaciamos el panel contenedor
+                    formularioActivo?.Dispose();
+                    formularioActivo = null;
                     pnlContenedorPrincipal.Controls.Clear();
 
                     // 2. Ocultamos el botón automáticamente ya que volvimos al "Home" vacío

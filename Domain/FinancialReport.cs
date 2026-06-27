@@ -20,6 +20,8 @@ namespace CevicheSys_Pro_2
         public decimal TotalExpenses { get; private set; }
         public decimal NetProfit { get; private set; }
         public List<DetailedSaleDTO> DetailedSales { get; private set; }
+        public DataTable DetailedExpenses { get; private set; }
+        public DataTable CashClosures { get; private set; }
         #endregion
 
         #region Constructors
@@ -28,6 +30,8 @@ namespace CevicheSys_Pro_2
             this.StartDate = startDate.Date;
             this.EndDate = endDate.Date.AddDays(1).AddTicks(-1); // Extender al final del día (23:59:59)
             this.DetailedSales = new List<DetailedSaleDTO>();
+            this.DetailedExpenses = new DataTable();
+            this.CashClosures = new DataTable();
         }
         #endregion
 
@@ -108,6 +112,49 @@ namespace CevicheSys_Pro_2
                     });
                 }
             }
+
+            LoadDetailedExpenses();
+            LoadCashClosures();
+        }
+
+        private void LoadDetailedExpenses()
+        {
+            string sql = "SELECT e.Expense_Id, e.Date, c.Category_Name AS Category, e.Concept, e.Amount, " +
+                         "u.Username AS Registered_By " +
+                         "FROM Expense e " +
+                         "INNER JOIN Category c ON e.Category_Id = c.Category_Id " +
+                         "LEFT JOIN Users u ON e.User_Id = u.User_Id " +
+                         "WHERE e.Date BETWEEN @Start AND @End AND e.Enable = 1 " +
+                         "ORDER BY e.Date DESC;";
+
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+                new SqlParameter("@Start", SqlDbType.DateTime) { Value = this.StartDate },
+                new SqlParameter("@End", SqlDbType.DateTime) { Value = this.EndDate }
+            };
+
+            using SelectQuery select = new SelectQuery();
+            DetailedExpenses = select.ExecuteSelect(sql, parameters);
+        }
+
+        private void LoadCashClosures()
+        {
+            string sql = "SELECT cc.Closure_Id, cc.Closure_Date, u.Username AS Closed_By, " +
+                         "cc.Initial_Cash, cc.Calculated_Income, cc.Real_Cash, " +
+                         "(cc.Real_Cash - cc.Calculated_Income) AS Cash_Discrepancy, cc.Notes_Remarks " +
+                         "FROM Cash_Closure cc " +
+                         "LEFT JOIN Users u ON cc.User_Id = u.User_Id " +
+                         "WHERE cc.Closure_Date BETWEEN @Start AND @End AND cc.Enable = 1 " +
+                         "ORDER BY cc.Closure_Date DESC;";
+
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+                new SqlParameter("@Start", SqlDbType.DateTime) { Value = this.StartDate },
+                new SqlParameter("@End", SqlDbType.DateTime) { Value = this.EndDate }
+            };
+
+            using SelectQuery select = new SelectQuery();
+            CashClosures = select.ExecuteSelect(sql, parameters);
         }
         #endregion
     }

@@ -35,41 +35,33 @@ namespace CevicheSys_Pro_2
             string masterQuery = @"INSERT INTO Sale (User_Id, Customer_Id, Payment_Method, Purchase_Type, Total_Amount, Record_Date, Enable) 
                                    VALUES (@UserId, @CustomerId, @PaymentMethod, @PurchaseType, @TotalAmount, @RecordDate, 1)";
 
-            int generatedSaleId = 0;
-
-            using (InsertCommand insertMaster = new InsertCommand())
-            {
-                SqlParameter[] masterParams = new SqlParameter[]
-                {
-                    new SqlParameter("@UserId", SqlDbType.Int) { Value = this.User_Id },
-                    new SqlParameter("@CustomerId", SqlDbType.Int) { Value = (object)this.Customer_Id ?? DBNull.Value },
-                    new SqlParameter("@PaymentMethod", SqlDbType.VarChar, 20) { Value = this.Payment_Method.Trim() },
-                    new SqlParameter("@PurchaseType", SqlDbType.VarChar, 20) { Value = this.Purchase_Type.Trim() },
-                    new SqlParameter("@TotalAmount", SqlDbType.Decimal) { Value = this.Total_Amount },
-                    new SqlParameter("@RecordDate", SqlDbType.DateTime) { Value = this.Record_Date }
-                };
-
-                generatedSaleId = insertMaster.ExecuteInsertReturnId(masterQuery, masterParams);
-            }
-
-            if (generatedSaleId <= 0)
-                throw new Exception("No se pudo generar el identificador de la factura en la base de datos.");
-
             string detailQuery = "INSERT INTO Sale_Detail (Dish_Id, Sale_Id, Quantity, Enable) VALUES (@DishId, @SaleId, @Quantity, 1)";
-
-            foreach (var item in details)
+            SqlParameter[] masterParams = new SqlParameter[]
             {
-                using (InsertCommand insertDetail = new InsertCommand())
+                new SqlParameter("@UserId", SqlDbType.Int) { Value = this.User_Id },
+                new SqlParameter("@CustomerId", SqlDbType.Int) { Value = (object?)this.Customer_Id ?? DBNull.Value },
+                new SqlParameter("@PaymentMethod", SqlDbType.VarChar, 20) { Value = this.Payment_Method.Trim() },
+                new SqlParameter("@PurchaseType", SqlDbType.VarChar, 20) { Value = this.Purchase_Type.Trim() },
+                new SqlParameter("@TotalAmount", SqlDbType.Decimal) { Value = this.Total_Amount },
+                new SqlParameter("@RecordDate", SqlDbType.DateTime) { Value = this.Record_Date }
+            };
+
+            List<SqlParameter[]> detailParameterSets = new List<SqlParameter[]>();
+            foreach (SaleDetail item in details)
+            {
+                detailParameterSets.Add(new SqlParameter[]
                 {
-                    SqlParameter[] detailParams = new SqlParameter[]
-                    {
-                        new SqlParameter("@DishId", SqlDbType.Int) { Value = item.Dish_Id },
-                        new SqlParameter("@SaleId", SqlDbType.Int) { Value = generatedSaleId },
-                        new SqlParameter("@Quantity", SqlDbType.Int) { Value = item.Quantity }
-                    };
-                    insertDetail.ExecuteInsert(detailQuery, detailParams);
-                }
+                    new SqlParameter("@DishId", SqlDbType.Int) { Value = item.Dish_Id },
+                    new SqlParameter("@SaleId", SqlDbType.Int) { Value = 0 },
+                    new SqlParameter("@Quantity", SqlDbType.Int) { Value = item.Quantity }
+                });
             }
+
+            using InsertCommand insert = new InsertCommand();
+            int generatedSaleId = insert.ExecuteInsertWithDetailsTransaction(masterQuery, masterParams, detailQuery, detailParameterSets);
+
+            foreach (SaleDetail item in details)
+                item.Sale_Id = generatedSaleId;
 
             return generatedSaleId;
         }
@@ -82,15 +74,13 @@ namespace CevicheSys_Pro_2
         public int AnnulSale(int saleId, string auditorUser)
         {
             // Al ser una eliminación lógica, el estándar dicta el uso de UPDATE en lugar de DELETE
-            string sql = @"UPDATE Sales 
-                   SET Enable = 0, 
-                       User_Id = @AuditorUser 
-                   WHERE Sale_Id = @SaleId;";
+            string sql = @"UPDATE Sale 
+                   SET Enable = 0
+                   WHERE Sale_Id = @SaleId AND Enable = 1;";
 
             SqlParameter[] parameters = new SqlParameter[]
             {
-                new SqlParameter("@SaleId", SqlDbType.Int) { Value = saleId },
-                new SqlParameter("@AuditorUser", SqlDbType.VarChar, 50) { Value = auditorUser }
+                new SqlParameter("@SaleId", SqlDbType.Int) { Value = saleId }
             };
 
             using (UpdateCommand update = new UpdateCommand())

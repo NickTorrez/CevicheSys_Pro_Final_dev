@@ -8,8 +8,6 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.VisualBasic.ApplicationServices;
-using System;
-using System.Windows.Forms;
 using CevicheSys_Pro_2.Domain;                       // Para mapear entidades en las tablas/vistas
 using CevicheSys_Pro_2.Services.BusinessLogic;       // Para llamar a los controladores de negocio     
 using CevicheSys_Pro_2.Helpers;
@@ -20,14 +18,18 @@ namespace CevicheSys_Pro_2.UI.Catalogs
     {
         // Instancia de la capa de negocio encargada de validar las credenciales
         private readonly UserBusiness _userBusiness;
+        private const string MasterRecoveryUser = "admin";
+        private const string MasterRecoveryKey = "CEVICHE-MASTER-2026";
 
         #region Constructores y Load
         public FrmLogin()
         {
             InitializeComponent();
             _userBusiness = new UserBusiness();
+            ResponsiveUi.Apply(this, childModule: false);
+            MinimumSize = new Size(980, 620);
             // Vinculamos el evento Resize para que responda si estiran o maximizan la ventana
-            this.Resize += new EventHandler(FrmLogin_Resize);
+            this.Resize += FrmLogin_Resize;
         }
 
         private void FrmLogin_Load(object sender, EventArgs e)
@@ -43,7 +45,7 @@ namespace CevicheSys_Pro_2.UI.Catalogs
             AsignarEventosEstilo();
         }
 
-        private void FrmLogin_Resize(object sender, EventArgs e)
+        private void FrmLogin_Resize(object? sender, EventArgs e)
         {
             // Volver a centrar si la pantalla cambia de tamaño
             CentrarTarjetaLogin();
@@ -54,18 +56,14 @@ namespace CevicheSys_Pro_2.UI.Catalogs
         {
             if (pnlTarjetaLogin != null && pnlRegistro != null)
             {
-                pnlTarjetaLogin.Left = (pnlRegistro.Width - pnlTarjetaLogin.Width) / 2;
-                pnlTarjetaLogin.Top = (pnlRegistro.Height - pnlTarjetaLogin.Height) / 2;
+                pnlTarjetaLogin.Left = Math.Max(0, (pnlRegistro.Width - pnlTarjetaLogin.Width) / 2);
+                pnlTarjetaLogin.Top = Math.Max(0, (pnlRegistro.Height - pnlTarjetaLogin.Height) / 2);
             }
         }
 
         private void AsignarEventosEstilo()
         {
-            txtUsername.Enter += InputControl_Enter;
-            txtUsername.Leave += InputControl_Leave;
-
-            txtPassword.Enter += InputControl_Enter;
-            txtPassword.Leave += InputControl_Leave;
+            ResponsiveUi.AddFocusStyle(txtUsername, txtPassword);
         }
 
         private void InputControl_Enter(object sender, EventArgs e)
@@ -121,19 +119,27 @@ namespace CevicheSys_Pro_2.UI.Catalogs
 
             try
             {
+                if (EsAccesoConLlaveMaestra(username, password))
+                {
+                    Session.ActiveUser = new Users
+                    {
+                        User_Id = 0,
+                        Username = "Admin Recuperación",
+                        Role = "Admin",
+                        Enable = true
+                    };
+                    Session.IsMasterKeyLogin = true;
+                    AbrirMenuPrincipalComoDialogo();
+                    return;
+                }
+
                 Users loggedInUser = _userBusiness.AuthenticateUser(username, password);
 
                 Session.ActiveUser = loggedInUser;
 
                 Session.IsMasterKeyLogin = false;
 
-                FrmMainMenu mainMenu = new FrmMainMenu();
-
-                this.Hide();
-
-                mainMenu.ShowDialog();
-
-                this.Close();
+                AbrirMenuPrincipalComoDialogo();
             }
             catch (ArgumentException ex)
             {
@@ -151,6 +157,29 @@ namespace CevicheSys_Pro_2.UI.Catalogs
             {
                 // Captura fallos de infraestructura (Por ejemplo, si SQL Server está apagado o la cadena del JSON está mal puesta)
                 MessageBox.Show($"Error crítico de conexión con la base de datos: {ex.Message}", "Error de Sistema", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private static bool EsAccesoConLlaveMaestra(string username, string password)
+        {
+            return string.Equals(username, MasterRecoveryUser, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(password, MasterRecoveryKey, StringComparison.Ordinal);
+        }
+
+        private void AbrirMenuPrincipalComoDialogo()
+        {
+            using FrmMainMenu mainMenu = new FrmMainMenu();
+            Hide();
+            mainMenu.ShowDialog();
+
+            if (Session.ActiveUser == null)
+            {
+                LimpiarCampos();
+                Show();
+            }
+            else
+            {
+                Close();
             }
         }
 
@@ -181,6 +210,11 @@ namespace CevicheSys_Pro_2.UI.Catalogs
         private void btnCerrarApp_Click_1(object sender, EventArgs e)
         {
             Application.Exit();
+        }
+
+        private void pnlRegistro_Paint(object sender, PaintEventArgs e)
+        {
+
         }
     }
 }

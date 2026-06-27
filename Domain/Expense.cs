@@ -32,7 +32,7 @@ namespace CevicheSys_Pro_2
             string sql = "SELECT e.Expense_Id, e.Date, c.Category_Name AS Category, " +
                          "e.Concept, e.Amount " +
                          "FROM Expense e INNER JOIN Category c ON e.Category_Id = c.Category_Id " +
-                         "LEFT JOIN Supplier s ON e.Supplier_Id = s.Supplier_Id WHERE e.Enable = 1 ORDER BY e.Date DESC;";
+                         "WHERE e.Enable = 1 ORDER BY e.Date DESC;";
             using (SelectQuery select = new SelectQuery())
                 return select.ExecuteSelect(sql);
         }

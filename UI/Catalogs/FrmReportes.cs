@@ -1,5 +1,6 @@
 ﻿using CevicheSys_Pro_2.Services.BusinessLogic;
 using System;
+using CevicheSys_Pro_2.Helpers;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -17,24 +18,26 @@ namespace CevicheSys_Pro_2.UI.Catalogs
     {
         // Instancia de la lógica de negocio analítica
         private readonly FinancialReportBusiness _reportBusiness;
+        private readonly SaleBusiness _saleBusiness;
 
         // Almacenamos el reporte actual cargado en memoria
-        private FinancialReport _currentReport;
+        private FinancialReport? _currentReport;
 
         public FrmReportes()
         {
             InitializeComponent();
 
             _reportBusiness = new FinancialReportBusiness();
+            _saleBusiness = new SaleBusiness();
 
-            // Comportamiento de formulario hijo estándar
-            this.FormBorderStyle = FormBorderStyle.None;
+            ResponsiveUi.Apply(this);
         }
 
         private void FrmReportes_Load(object sender, EventArgs e)
         {
 
             AsignarEventosEstilo();
+            ConfigurarLayoutMaximizado();
             InicializarFiltrosHistorial();
 
             // Establecer rango por defecto de los componentes (Mes actual)
@@ -56,11 +59,7 @@ namespace CevicheSys_Pro_2.UI.Catalogs
 
             foreach (var ctrl in controles)
             {
-                if (ctrl != null)
-                {
-                    ctrl.Enter += InputControl_Enter;
-                    ctrl.Leave += InputControl_Leave;
-                }
+                ResponsiveUi.AddFocusStyle(ctrl);
             }
         }
 
@@ -96,9 +95,9 @@ namespace CevicheSys_Pro_2.UI.Catalogs
 
                 // 2. Mapeamos los resultados calculados a tus etiquetas del TableLayoutPanel
                 // Nota: Ajusta los nombres de las propiedades si en tu clase cambian ligeramente (ej. Gross_Income, Total_Expenses, Net_Profit)
-                decimal ingresos = 15450.00m; // Reemplazar con: _currentReport.IngresosBrutos o la propiedad que exponga tu entidad
-                decimal gastos = 4200.00m;    // Reemplazar con: _currentReport.GastosTotales
-                decimal utilidad = ingresos - gastos;
+                decimal ingresos = _currentReport.TotalSales;
+                decimal gastos = _currentReport.TotalExpenses;
+                decimal utilidad = _currentReport.NetProfit;
 
                 lblTotalIngresos.Text = $"C$ {ingresos:N2}";
                 lblTotalGastos.Text = $"C$ {gastos:N2}";
@@ -183,7 +182,7 @@ namespace CevicheSys_Pro_2.UI.Catalogs
         {
             if (cmbTipoReporte.SelectedItem != null)
             {
-                string seleccion = cmbTipoReporte.SelectedItem.ToString();
+                string seleccion = cmbTipoReporte.SelectedItem.ToString() ?? string.Empty;
 
                 // Regla de Diseño Explicita: btnAnularVenta solo aparece si es "Ventas Realizadas"
                 if (seleccion == "Ventas Realizadas")
@@ -231,19 +230,11 @@ namespace CevicheSys_Pro_2.UI.Catalogs
         {
             try
             {
-                if (_currentReport == null)
-                {
-                    _currentReport = _reportBusiness.GenerateReport(dtpFechaInicio.Value, dtpFechaFin.Value);
-                }
+                _currentReport = _reportBusiness.GenerateReport(dtpFechaInicio.Value, dtpFechaFin.Value);
 
                 dgvHistorial.DataSource = null;
-
-          
-                // se vincula de la misma manera que las ventas. Por ejemplo:
-                // dgvHistorial.DataSource = _currentReport.DetailedExpenses; 
-
-                // Mientras mapeas la propiedad exacta de gastos, puedes dejarlo listo así:
-                MessageBox.Show("Cargando el desglose analítico de Gastos Operativos de la jornada.", "Historial", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                dgvHistorial.DataSource = _currentReport.DetailedExpenses;
+                ConfigurarColumnasHistorialGastos();
             }
             catch (Exception ex)
             {
@@ -255,17 +246,11 @@ namespace CevicheSys_Pro_2.UI.Catalogs
         {
             try
             {
-                if (_currentReport == null)
-                {
-                    _currentReport = _reportBusiness.GenerateReport(dtpFechaInicio.Value, dtpFechaFin.Value);
-                }
+                _currentReport = _reportBusiness.GenerateReport(dtpFechaInicio.Value, dtpFechaFin.Value);
 
                 dgvHistorial.DataSource = null;
-
-                // Al igual que los anteriores, vincula la lista o tabla correspondiente a los arqueos del rango:
-                // dgvHistorial.DataSource = _currentReport.CashClosuresList;
-
-                MessageBox.Show("Cargando el registro histórico de Arqueos y Cierres de Caja.", "Historial", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                dgvHistorial.DataSource = _currentReport.CashClosures;
+                ConfigurarColumnasHistorialCierres();
             }
             catch (Exception ex)
             {
@@ -296,6 +281,43 @@ namespace CevicheSys_Pro_2.UI.Catalogs
                 // Aplicamos formato de moneda nacional (C$) a las columnas de dinero
                 if (dgvHistorial.Columns.Contains("Price")) dgvHistorial.Columns["Price"].DefaultCellStyle.Format = "C2";
                 if (dgvHistorial.Columns.Contains("Total_Amount")) dgvHistorial.Columns["Total_Amount"].DefaultCellStyle.Format = "C2";
+            }
+        }
+
+        private void ConfigurarColumnasHistorialGastos()
+        {
+            if (dgvHistorial.Columns.Count == 0) return;
+
+            if (dgvHistorial.Columns.Contains("Expense_Id")) dgvHistorial.Columns["Expense_Id"].Visible = false;
+            if (dgvHistorial.Columns.Contains("Date")) dgvHistorial.Columns["Date"].HeaderText = "Fecha";
+            if (dgvHistorial.Columns.Contains("Category")) dgvHistorial.Columns["Category"].HeaderText = "Categoría";
+            if (dgvHistorial.Columns.Contains("Concept")) dgvHistorial.Columns["Concept"].HeaderText = "Concepto";
+            if (dgvHistorial.Columns.Contains("Amount"))
+            {
+                dgvHistorial.Columns["Amount"].HeaderText = "Monto";
+                dgvHistorial.Columns["Amount"].DefaultCellStyle.Format = "C2";
+            }
+            if (dgvHistorial.Columns.Contains("Registered_By")) dgvHistorial.Columns["Registered_By"].HeaderText = "Registrado Por";
+        }
+
+        private void ConfigurarColumnasHistorialCierres()
+        {
+            if (dgvHistorial.Columns.Count == 0) return;
+
+            if (dgvHistorial.Columns.Contains("Closure_Id")) dgvHistorial.Columns["Closure_Id"].Visible = false;
+            if (dgvHistorial.Columns.Contains("Closure_Date")) dgvHistorial.Columns["Closure_Date"].HeaderText = "Fecha/Hora";
+            if (dgvHistorial.Columns.Contains("Closed_By")) dgvHistorial.Columns["Closed_By"].HeaderText = "Cajero";
+            if (dgvHistorial.Columns.Contains("Initial_Cash")) dgvHistorial.Columns["Initial_Cash"].HeaderText = "Efectivo Inicial";
+            if (dgvHistorial.Columns.Contains("Calculated_Income")) dgvHistorial.Columns["Calculated_Income"].HeaderText = "Ingreso Calculado";
+            if (dgvHistorial.Columns.Contains("Real_Cash")) dgvHistorial.Columns["Real_Cash"].HeaderText = "Efectivo Real";
+            if (dgvHistorial.Columns.Contains("Cash_Discrepancy")) dgvHistorial.Columns["Cash_Discrepancy"].HeaderText = "Descuadre";
+            if (dgvHistorial.Columns.Contains("Notes_Remarks")) dgvHistorial.Columns["Notes_Remarks"].HeaderText = "Observaciones";
+
+            string[] moneyColumns = { "Initial_Cash", "Calculated_Income", "Real_Cash", "Cash_Discrepancy" };
+            foreach (string column in moneyColumns)
+            {
+                if (dgvHistorial.Columns.Contains(column))
+                    dgvHistorial.Columns[column].DefaultCellStyle.Format = "C2";
             }
         }
 
@@ -335,8 +357,10 @@ namespace CevicheSys_Pro_2.UI.Catalogs
             {
                 try
                 {
-                    // Aquí llamarías al método de tu clase Sale de persistencia que encontré en tu archivo (Update Sale Set Enable = 0...)
-                    // _saleBusiness.AnularVenta(saleId, "UsuarioAdmin");
+                    string auditorUser = Session.ActiveUser?.Username ?? "Sistema";
+                    int annulResult = _saleBusiness.AnnulSale(saleId, auditorUser);
+                    if (annulResult != 0)
+                        throw new InvalidOperationException("No se pudo anular la venta seleccionada. Verifique que exista y siga activa.");
 
                     MessageBox.Show("La venta ha sido anulada con éxito.", "Sistema", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     CargarHistorialVentas(); // Recargar cuadrícula
@@ -347,6 +371,15 @@ namespace CevicheSys_Pro_2.UI.Catalogs
                     MessageBox.Show($"Error al revocar la venta: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
+        }
+
+        private void ConfigurarLayoutMaximizado()
+        {
+            tcReportes.Dock = DockStyle.Fill;
+            tlpReportes.Height = Math.Max(tlpReportes.Height, 150);
+            pnlFiltro.Height = Math.Max(pnlFiltro.Height, 86);
+            pnlTipoReporte.Height = Math.Max(pnlTipoReporte.Height, 86);
+            ResponsiveUi.ConfigureGrid(dgvHistorial);
         }
         #endregion
     }

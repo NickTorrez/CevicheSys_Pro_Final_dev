@@ -30,10 +30,10 @@ namespace CevicheSys_Pro_2.UI.Catalogs
             _totalPagar = totalPagar;
             _saleBusiness = new SaleBusiness();
 
-            // Configuración nativa del diálogo
-            this.FormBorderStyle = FormBorderStyle.FixedDialog;
-            this.MaximizeBox = false;
-            this.MinimizeBox = false;
+            ResponsiveUi.ApplyDialog(this, new Size(640, 520));
+            this.AcceptButton = btnGenerarFactura;
+            this.CancelButton = btnCancelar;
+            btnCancelar.Click += btnCancelar_Click;
         }
 
         private void FrmFacturacion_Load(object sender, EventArgs e)
@@ -76,11 +76,7 @@ namespace CevicheSys_Pro_2.UI.Catalogs
 
             foreach (var ctrl in controles)
             {
-                if (ctrl != null)
-                {
-                    ctrl.Enter += InputControl_Enter;
-                    ctrl.Leave += InputControl_Leave;
-                }
+                ResponsiveUi.AddFocusStyle(ctrl);
             }
         }
 
@@ -162,7 +158,9 @@ namespace CevicheSys_Pro_2.UI.Catalogs
             }
 
             // Si es efectivo, validar que pagó completo
-            if (cmbMetodoPago.SelectedItem.ToString() == "Efectivo")
+                string metodoPagoSeleccionado = cmbMetodoPago.SelectedItem?.ToString() ?? string.Empty;
+                string tipoCompraSeleccionado = cmbTipoCompra.SelectedItem?.ToString() ?? string.Empty;
+                if (metodoPagoSeleccionado == "Efectivo")
             {
                 if (!decimal.TryParse(txtMontoEntregado.Text.Trim(), out decimal entregado) || entregado < _totalPagar)
                 {
@@ -177,11 +175,11 @@ namespace CevicheSys_Pro_2.UI.Catalogs
                 Sale nuevaVenta = new Sale
                 {
                     Customer_Id = null, // Puede mapearse si tienes catálogo de clientes
-                    Payment_Method = cmbMetodoPago.SelectedItem.ToString(),
-                    Purchase_Type = cmbTipoCompra.SelectedItem.ToString(),
+                    Payment_Method = metodoPagoSeleccionado,
+                    Purchase_Type = tipoCompraSeleccionado,
                     Total_Amount = _totalPagar,
                     Record_Date = DateTime.Now,
-                    User_Id = 1, // Aquí jalarías el ID del usuario logueado en el sistema
+                    User_Id = Session.ActiveUser?.User_Id ?? 0,
                     Enable = true
                 };
 
@@ -191,6 +189,9 @@ namespace CevicheSys_Pro_2.UI.Catalogs
 
                 foreach (var itemDto in _carritoCompras)
                 {
+                    if (itemDto.Dish_Id <= 0 || itemDto.Quantity <= 0)
+                        throw new ArgumentException("El detalle contiene un platillo inválido. Regrese al punto de venta y vuelva a seleccionar el producto.");
+
                     SaleDetail detalle = new SaleDetail
                     {
                         // Buscamos mapear el ID del platillo. 
@@ -221,7 +222,7 @@ namespace CevicheSys_Pro_2.UI.Catalogs
             }
         }
 
-        private void btnCancelar_Click(object sender, EventArgs e)
+        private void btnCancelar_Click(object? sender, EventArgs e)
         {
             DialogResult result = MessageBox.Show("¿Está seguro que desea cancelar la facturación actual?", "Confirmar", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (result == DialogResult.Yes)

@@ -8,6 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using CevicheSys_Pro_2.Helpers;
 
 namespace CevicheSys_Pro_2.UI.Catalogs
 {
@@ -23,6 +24,7 @@ namespace CevicheSys_Pro_2.UI.Catalogs
         {
             InitializeComponent();
             _supplierBusiness = new SupplierBusiness();
+            ResponsiveUi.Apply(this);
         }
 
         private void FrmProveedores_Load(object sender, EventArgs e)
@@ -52,21 +54,14 @@ namespace CevicheSys_Pro_2.UI.Catalogs
                     ev.Handled = true;
             };
 
-            // Eventos visuales de Enfoque
-            txtCedulaRuc.Enter += InputControl_Enter;
-            txtCedulaRuc.Leave += InputControl_Leave;
-            txtNombreProveedor.Enter += InputControl_Enter;
-            txtNombreProveedor.Leave += InputControl_Leave;
-            txtApellidoProveedor.Enter += InputControl_Enter;
-            txtApellidoProveedor.Leave += InputControl_Leave;
-            txtTelefono.Enter += InputControl_Enter;
-            txtTelefono.Leave += InputControl_Leave;
-            txtEmail.Enter += InputControl_Enter;
-            txtEmail.Leave += InputControl_Leave;
-            txtDireccion.Enter += InputControl_Enter;
-            txtDireccion.Leave += InputControl_Leave;
-            txtBuscarProveedor.Enter += InputControl_Enter;
-            txtBuscarProveedor.Leave += InputControl_Leave;
+            ResponsiveUi.AddFocusStyle(
+                txtCedulaRuc,
+                txtNombreProveedor,
+                txtApellidoProveedor,
+                txtTelefono,
+                txtEmail,
+                txtDireccion,
+                txtBuscarProveedor);
         }
 
         private void ConfigurarGrid()
@@ -78,6 +73,7 @@ namespace CevicheSys_Pro_2.UI.Catalogs
             dgvProveedores.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvProveedores.BackgroundColor = Color.White;
             dgvProveedores.RowHeadersVisible = false;
+            ResponsiveUi.ConfigureGrid(dgvProveedores);
         }
 
         private void InputControl_Enter(object sender, EventArgs e)
@@ -158,6 +154,9 @@ namespace CevicheSys_Pro_2.UI.Catalogs
         {
             try
             {
+                if (_proveedorSeleccionadoId <= 0)
+                    throw new ArgumentException("Seleccione un proveedor del listado antes de editar.");
+
                 Supplier editSupplier = new Supplier
                 {
                     Supplier_Id = _proveedorSeleccionadoId,
@@ -185,6 +184,9 @@ namespace CevicheSys_Pro_2.UI.Catalogs
         {
             try
             {
+                if (_proveedorSeleccionadoId <= 0)
+                    throw new ArgumentException("Seleccione un proveedor del listado antes de darlo de baja.");
+
                 if (MessageBox.Show($"¿Dar de baja al proveedor {txtNombreProveedor.Text} {txtApellidoProveedor.Text}?", "Confirmación", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
                 {
                     _supplierBusiness.DeleteSupplier(_proveedorSeleccionadoId);
@@ -218,7 +220,7 @@ namespace CevicheSys_Pro_2.UI.Catalogs
 
         private void dgvProveedores_CellClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex >= 0)
+            if (e.RowIndex >= 0 && dgvProveedores.CurrentRow != null)
             {
                 DataGridViewRow row = dgvProveedores.Rows[e.RowIndex];
                 _proveedorSeleccionadoId = Convert.ToInt32(row.Cells["Supplier_Id"]?.Value ?? 0);

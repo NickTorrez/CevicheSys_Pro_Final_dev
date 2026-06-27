@@ -31,10 +31,7 @@ namespace CevicheSys_Pro_2.UI.Catalogs
 
             _cashClosureBusiness = new CashClosureBusiness();
 
-            // Configuración restrictiva de ventana según diseño
-            this.FormBorderStyle = FormBorderStyle.FixedDialog;
-            this.MaximizeBox = false;
-            this.MinimizeBox = false;
+            ResponsiveUi.ApplyDialog(this, new Size(620, 560));
         }
 
         private void FrmCierreCaja_Load(object sender, EventArgs e)
@@ -59,11 +56,7 @@ namespace CevicheSys_Pro_2.UI.Catalogs
 
             foreach (var ctrl in controlesManuales)
             {
-                if (ctrl != null)
-                {
-                    ctrl.Enter += InputControl_Enter;
-                    ctrl.Leave += InputControl_Leave;
-                }
+                ResponsiveUi.AddFocusStyle(ctrl);
             }
         }
 
@@ -166,7 +159,7 @@ namespace CevicheSys_Pro_2.UI.Catalogs
                 // 1. Instanciamos el objeto de dominio CashClosure mapeando los controles
                 CashClosure arqueoCaja = new CashClosure
                 {
-                    User_Id = 1, // Aquí asignarías el ID del usuario/cajero autenticado en el sistema
+                    User_Id = Session.ActiveUser?.User_Id ?? 0,
                     Closure_Date = DateTime.Now,
                     Initial_Cash = _efectivoInicial,
                     Calculated_Income = _ingresosCalculados,

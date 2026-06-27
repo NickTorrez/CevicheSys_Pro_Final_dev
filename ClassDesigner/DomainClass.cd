@@ -3,92 +3,92 @@
   <Class Name="CevicheSys_Pro_2.Supplier">
     <Position X="2.5" Y="0.75" Width="1.5" />
     <TypeIdentifier>
-      <HashCode>AAAAAEBAACAAAIAAEAAAAAAAABAAAAACAAAAAAAwAAk=</HashCode>
+      <HashCode>AAAAAABAACAAAIAAGIAAAAABAAAAAAACAABAEAAAgAA=</HashCode>
       <FileName>Domain\Supplier.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="CevicheSys_Pro_2.Category">
     <Position X="4.25" Y="0.75" Width="2.5" />
     <TypeIdentifier>
-      <HashCode>AAAAAAEAAAQCAAAAggAACAAAAAAAAAQAAAAAAAAAAAg=</HashCode>
+      <HashCode>AAAAAAAAAIICAAAAAgAACAAAAAAAAAQAAAAACAAAAAg=</HashCode>
       <FileName>Domain\Category.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="CevicheSys_Pro_2.Expense">
     <Position X="7" Y="0.75" Width="2" />
     <TypeIdentifier>
-      <HashCode>AAAAAEAAAAAgAAAACBAACAGAAAKAAAQAAAAAAAAAAAA=</HashCode>
+      <HashCode>ACAAAEAIAAAAAAAAAAAACAGAAAIAAAQBAAAAEAAAgAA=</HashCode>
       <FileName>Domain\Expense.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="CevicheSys_Pro_2.Product">
     <Position X="9.25" Y="0.75" Width="2.25" />
     <TypeIdentifier>
-      <HashCode>AAAAAAIAAAAAAAABAAAASACgAAAAAAQAABAAUQBAAAA=</HashCode>
+      <HashCode>AAAAAAAAAIACAAABAAAACAigAAAAAAQAABAAUQBAAAA=</HashCode>
       <FileName>Domain\Product.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="CevicheSys_Pro_2.Dish">
     <Position X="0.5" Y="7.5" Width="1.75" />
     <TypeIdentifier>
-      <HashCode>AAABgAAAAQAAgAAAIAQACAAAEAAAAAAAAAAABAEAAAA=</HashCode>
+      <HashCode>AAAAgAAAAQAAgAAAIAQACIAAEAAEACAAAAAABAAAAAA=</HashCode>
       <FileName>Domain\Dish.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="CevicheSys_Pro_2.Recipe">
     <Position X="2.5" Y="7.5" Width="2.25" />
     <TypeIdentifier>
-      <HashCode>AAAAAAAgAAAAAAAAAAAACCAAEAAEAAAAAAAAAABAAAA=</HashCode>
+      <HashCode>AAAAAAAAAAAAAAAAABAACCAAECAEAAAAAAAAAABAAAA=</HashCode>
       <FileName>Domain\Recipe.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="CevicheSys_Pro_2.FinancialReport">
     <Position X="8.75" Y="7.5" Width="2.25" />
     <TypeIdentifier>
-      <HashCode>AAAAAAgCCAAAAAAAAAAEAAAgABACAAAAAAAEAEAAAAA=</HashCode>
+      <HashCode>AAAAAAACAAAAAAAAAAAQAAAgAAAAAAAQEAAEAEAAAAA=</HashCode>
       <FileName>Domain\FinancialReport.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="CevicheSys_Pro_2.Sale">
     <Position X="5" Y="7.5" Width="1.75" />
     <TypeIdentifier>
-      <HashCode>ACAQAAgAAAAAAAAAAAAACQAAAAAAAABAAEEAAAAAAEA=</HashCode>
+      <HashCode>ACgQAggAAAAAAAAAAAAACAAAAAAAAABAAEEAAAAAAEA=</HashCode>
       <FileName>Domain\Sale.cs</FileName>
-    </TypeIdentifier>
-  </Class>
-  <Class Name="CevicheSys_Pro_2.User">
-    <Position X="0.5" Y="0.75" Width="1.75" />
-    <TypeIdentifier>
-      <HashCode>ACAAAAAAgAAAAAAAEQAACAICCQQAAAAiAAAIAAAgAAA=</HashCode>
-      <FileName>Domain\User.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="CevicheSys_Pro_2.DetailedSaleDTO">
     <Position X="11.5" Y="7.5" Width="2" />
     <TypeIdentifier>
-      <HashCode>AAEQgAgAAQAAgAAAAAAAAAAAAAAAAAABBAEAgAAAAEA=</HashCode>
+      <HashCode>AAEQgAgAAQAAgAAAAAAAAAAAEAAAAAABBAEAgAAAAEA=</HashCode>
       <FileName>Domain\FinancialReport.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="CevicheSys_Pro_2.Customer">
-    <Position X="11.75" Y="4" Width="2.25" />
+    <Position X="14.25" Y="0.75" Width="2.25" />
     <TypeIdentifier>
-      <HashCode>AAAAAAAAAQAAAIAAEACAAAAAACCAABAAAAAAAAAAAAA=</HashCode>
+      <HashCode>AAgAAAAAAQEAAAAAFACAAAAAAAAAAAEAAAAAAAAAAAA=</HashCode>
       <FileName>Domain\Customer.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="CevicheSys_Pro_2.SaleDetail">
     <Position X="7" Y="7.5" Width="1.5" />
     <TypeIdentifier>
-      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAEAAAAACAAAAAgAAAAEA=</HashCode>
+      <HashCode>AAAAAAAAAAAAAAAAAAAACAAAEAAAAACAAAAAgAAAAEA=</HashCode>
       <FileName>Domain\SaleDetail.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="CevicheSys_Pro_2.CashClosure">
     <Position X="11.75" Y="0.75" Width="2.25" />
     <TypeIdentifier>
-      <HashCode>AAAAIBAAAAAAgAAAAAAACAAAAAAAAAAQIAQAAAAAAAA=</HashCode>
+      <HashCode>ACAQKBAAAAAAgAAQAAAACAAAAAAAAAAQAAQAAAAAAAA=</HashCode>
       <FileName>Domain\CashClosure.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="CevicheSys_Pro_2.Users">
+    <Position X="0.5" Y="1.25" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>ACAAAAAAAAAAAAAEEQAACAMACQQAAAACAAAAAAAAAAA=</HashCode>
+      <FileName>Domain\Users.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Font Name="Segoe UI" Size="9" />

@@ -15,7 +15,7 @@ namespace CevicheSys_Pro_2.Services.BusinessLogic
     {
         private readonly Category _categoryDomain = new Category();
 
-        public DataTable ListCategories() => new Category().ListAllCategories();
+        public DataTable ListCategories(string? targetModule = null) => _categoryDomain.ListAllCategories(targetModule);
 
         public int InsertCategory(Category newCategory)
         {

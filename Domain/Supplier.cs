@@ -72,7 +72,9 @@ namespace CevicheSys_Pro_2
 
         public DataTable ListAllSuppliers()
         {
-            string sql = "SELECT Supplier_Id, Tax_Id, First_Name, Last_Name, Address, Phone, Email FROM Supplier WHERE Enable = 1 ORDER BY Last_Name ASC, First_Name ASC;";
+            string sql = "SELECT Supplier_Id, Tax_Id, First_Name, Last_Name, " +
+                         "LTRIM(RTRIM(First_Name + ' ' + Last_Name)) AS Supplier_Name, " +
+                         "Address, Phone, Email FROM Supplier WHERE Enable = 1 ORDER BY Last_Name ASC, First_Name ASC;";
             using (SelectQuery select = new SelectQuery())
             {
                 return select.ExecuteSelect(sql);

@@ -98,7 +98,7 @@ namespace CevicheSys_Pro_2.Services.Persistence
             }
         }
 
-        public bool IsDuplicate(string query, SqlParameter[] parameters = null)
+        public bool IsDuplicate(string query, SqlParameter[]? parameters = null)
         {
             try
             {

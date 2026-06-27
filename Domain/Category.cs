@@ -72,10 +72,24 @@ namespace CevicheSys_Pro_2
             return delete.ExecuteDelete(sql, parameters);
         }
 
-        public DataTable ListAllCategories()
+        public DataTable ListAllCategories(string? targetModule = null)
         {
+            string sql = "SELECT Category_Id, Category_Name, Target_Module FROM Category WHERE Enable = 1";
+            SqlParameter[]? parameters = null;
+
+            if (!string.IsNullOrWhiteSpace(targetModule))
+            {
+                sql += " AND Target_Module = @Module";
+                parameters = new SqlParameter[]
+                {
+                    new SqlParameter("@Module", SqlDbType.VarChar, 20) { Value = targetModule.Trim() }
+                };
+            }
+
+            sql += " ORDER BY Category_Name ASC";
+
             using (SelectQuery select = new SelectQuery())
-                return select.ExecuteSelect("SELECT Category_Id, Category_Name FROM Category WHERE Enable = 1 AND Target_Module = 'Gastos'");
+                return select.ExecuteSelect(sql, parameters);
         }
 
         #endregion

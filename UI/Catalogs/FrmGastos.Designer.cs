@@ -97,6 +97,7 @@
             // 
             // btnEditarEgreso
             // 
+            btnEditarEgreso.Anchor = AnchorStyles.None;
             btnEditarEgreso.BackColor = Color.FromArgb(0, 123, 255);
             btnEditarEgreso.Cursor = Cursors.Hand;
             btnEditarEgreso.FlatStyle = FlatStyle.Flat;
@@ -108,6 +109,7 @@
             btnEditarEgreso.TabIndex = 22;
             btnEditarEgreso.Text = "Editar Egreso";
             btnEditarEgreso.UseVisualStyleBackColor = false;
+            btnEditarEgreso.Click += btnEditarEgreso_Click;
             // 
             // txtMonto
             // 
@@ -208,7 +210,7 @@
             // 
             // label2
             // 
-            label2.Anchor = AnchorStyles.None;
+            label2.Anchor = AnchorStyles.Top;
             label2.AutoSize = true;
             label2.Font = new Font("Century Gothic", 13.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             label2.Location = new Point(56, 41);
@@ -299,7 +301,7 @@
             dgvGastos.RowHeadersWidth = 51;
             dgvGastos.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvGastos.Size = new Size(618, 480);
-            dgvGastos.TabIndex = 1;
+            dgvGastos.TabIndex = 2;
             dgvGastos.CellClick += dgvGastos_CellClick;
             // 
             // pnlFiltrar
@@ -315,7 +317,7 @@
             // 
             // btnFiltrarEgreso
             // 
-            btnFiltrarEgreso.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            btnFiltrarEgreso.Anchor = AnchorStyles.None;
             btnFiltrarEgreso.BackColor = Color.FromArgb(247, 127, 0);
             btnFiltrarEgreso.FlatStyle = FlatStyle.Flat;
             btnFiltrarEgreso.Font = new Font("Century Gothic", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
@@ -330,13 +332,13 @@
             // 
             // dtpFin
             // 
-            dtpFin.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             dtpFin.Font = new Font("Century Gothic", 9F);
             dtpFin.Format = DateTimePickerFormat.Short;
             dtpFin.Location = new Point(344, 17);
             dtpFin.Name = "dtpFin";
             dtpFin.Size = new Size(250, 26);
             dtpFin.TabIndex = 1;
+            dtpFin.ValueChanged += dtpFin_ValueChanged;
             // 
             // dtpInicio
             // 
@@ -388,7 +390,7 @@
         private Button btnFiltrarEgreso;
         private DateTimePicker dtpFin;
         private DateTimePicker dtpInicio;
-        private DataGridView dgvGastos;
         private Button btnEditarEgreso;
+        private DataGridView dgvGastos;
     }
 }
